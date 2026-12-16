@@ -1,70 +1,85 @@
-# Getting Started with Create React App
+# Overscope
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+**Finds the access your company's connected apps don't need, and recommends what to take away.**
 
-## Available Scripts
+People click "Allow" on apps that can then read their mail and files for years. Overscope reads which apps have access to
+Google Workspace and Microsoft 365, works out what each one needs, and gives an admin a ranked list to approve.
 
-In the project directory, you can run:
+![Review page](docs/review.png)
 
-### `npm start`
+## What it recommends
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+| Finding | How it decides |
+| --- | --- |
+| **Not needed**: remove an app from people who won't use it | Boosted trees predict whether each person will use the app in the next 90 days, from their usage rhythm and from colleagues with similar habits |
+| **Too broad**: ask an app for less access | An exact solver finds the lowest-risk set of permissions that still allows every API call the app made |
+| **Changed**: look at an app now | It started making new kinds of calls and moves at least 5 times more data than before |
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+## Results
 
-### `npm test`
+- **84% agreement with Microsoft** on the least-privileged permission, over 1,809 real API calls. Random choice gets 40%.
+- **74% of unneeded access found, with 1.4% of removals wrong**, on simulated companies. The usual "unused for 60 days" rule
+  finds 75% but gets 8.9% wrong.
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+The second result is simulated. [docs/evaluation.md](docs/evaluation.md) has the method, the caveats and an idea that failed.
 
-### `npm run build`
+## Run it
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+```bash
+docker compose up --build      # with PostgreSQL, then open http://localhost:8000
+```
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+Or without Docker (Python 3.12+, Node 22+), using SQLite:
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+```bash
+cd frontend && npm ci && npm run build && cd ../backend
+pip install -e ".[dev]"
+uvicorn overscope.api:create_app --factory
+```
 
-### `npm run eject`
+It starts with a made-up company. The people, apps and usage are invented; the permissions and API calls are real.
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+| Setting | What it does |
+| --- | --- |
+| `DATABASE_URL` | PostgreSQL or SQLite address |
+| `OVERSCOPE_DEMO=0` | Start empty |
+| `OVERSCOPE_TOKENS` | `viewer:abc,approver:def`. **Without it anyone who can reach the server can approve**, so set it outside your own machine |
+| `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` | Any OpenAI-compatible server, such as Ollama, to reword explanations |
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+## How it works
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+```
+Google token log ──> ingest (skips repeats) ──> database ──> rescoring worker ──> ranked findings
+published API tables ──> permission catalog ──> solver ────────┘                        │
+                                          removal list, audit log, undo <── admin decides
+```
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+- **Solver** (`solver.py`): weighted set cover by branch and bound. Property tests compare it with brute force. 40 calls take about 1 ms.
+- **Permissions with a catch**: Google accepts `drive.file` for reading a file, but only files the person picked. A log can't
+  show whether that is enough, so Overscope raises it as a question and never as a swap.
+- **Unknown calls**: if an app makes a call the catalog doesn't know, Overscope gives no advice on narrowing it.
+- **Decisions**: each approval names the evidence version the admin saw. If the evidence has changed, or someone else decided first, it is refused.
+- **AI wording**: the model sees counts, never names. Its text is shown only if every number and permission in it appears in the evidence.
+- **Audit log**: each entry includes the hash of the one before, so edits are detectable.
 
-## Learn More
+## Load real data
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+Post pages from Google's `activities.list` with `applicationName=token` to `/api/ingest/google`. Sending a page twice is safe.
+`GET /api/plan` returns the approved removals as Admin SDK requests. Overscope never sends them.
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+## Limits
 
-### Code Splitting
+- The Google importer follows Google's documentation and is tested on sample events, not on a live Workspace.
+- There is no Microsoft importer yet, only the demo data.
+- The AI rewording is tested with a stand-in server, not with a real model.
+- The need model is trained on simulated companies. There is no command yet to retrain it on your own log.
+- The log doesn't include departments, so the model has less to go on than in the demo.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+## Tests
 
-### Analyzing the Bundle Size
+```bash
+cd backend && pytest                       # SQLite
+TEST_DATABASE_URL=postgresql+psycopg://... pytest   # wipes that database first
+```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+Data sources and licences are in [NOTICE](NOTICE).

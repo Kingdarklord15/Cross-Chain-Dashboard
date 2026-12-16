@@ -1,0 +1,15 @@
+node_modules/
+dist/
+dist-demo/
+__pycache__/
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+*.db
+*.db-shm
+*.db-wal
+.env
+.DS_Store
+.git

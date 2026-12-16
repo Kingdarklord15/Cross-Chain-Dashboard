@@ -1,0 +1,25 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: overscope
+      POSTGRES_PASSWORD: overscope   # reachable only from the other container
+    volumes: ["data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d overscope"]
+      interval: 2s
+      retries: 20
+  app:
+    build: .
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgresql+psycopg://postgres:overscope@db:5432/overscope
+      OVERSCOPE_DEMO: ${OVERSCOPE_DEMO:-1}
+      OVERSCOPE_TOKENS: ${OVERSCOPE_TOKENS:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+    ports: ["127.0.0.1:8000:8000"]
+volumes:
+  data:

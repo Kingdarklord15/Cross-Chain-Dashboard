@@ -1,0 +1,72 @@
+{
+ "least_privilege": {
+  "calls": 1809,
+  "agreement": 0.8369,
+  "random_pick": 0.3965
+ },
+ "need": {
+  "companies": {
+   "train": 10,
+   "tune": 5,
+   "test": 10
+  },
+  "test_grants": 36261,
+  "needed_share": 0.7559,
+  "model": {
+   "revoked": 6608,
+   "wrong": 0.0138,
+   "caught": 0.7364,
+   "auc": 0.9803,
+   "brier": 0.0331,
+   "threshold": 0.0996
+  },
+  "without_colleagues": {
+   "revoked": 5874,
+   "wrong": 0.0102,
+   "caught": 0.6569,
+   "auc": 0.9779,
+   "brier": 0.0365,
+   "threshold": 0.0772
+  },
+  "logistic_regression": {
+   "revoked": 5658,
+   "wrong": 0.0108,
+   "caught": 0.6324,
+   "auc": 0.9761,
+   "brier": 0.0378,
+   "threshold": 0.0423
+  },
+  "rules": {
+   "30": {
+    "revoked": 9645,
+    "wrong": 0.1947,
+    "caught": 0.8776
+   },
+   "60": {
+    "revoked": 7328,
+    "wrong": 0.089,
+    "caught": 0.7544
+   },
+   "90": {
+    "revoked": 5818,
+    "wrong": 0.0244,
+    "caught": 0.6414
+   },
+   "120": {
+    "revoked": 4852,
+    "wrong": 0.0134,
+    "caught": 0.5409
+   }
+  }
+ },
+ "vendor_transfer": {
+  "google_permissions": 59,
+  "auc": 0.4135
+ },
+ "solver_speed": {
+  "apps": 300,
+  "calls_each": 40,
+  "median_ms": 1.0729,
+  "max_ms": 3.6019
+ }
+}

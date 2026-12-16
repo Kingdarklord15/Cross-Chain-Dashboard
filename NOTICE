@@ -1,0 +1,4 @@
+backend/data/catalog.json.gz is derived from:
+- google-api-python-client 2.204.1 (discovery documents), Copyright Google LLC, Apache License 2.0
+- microsoftgraph/microsoft-graph-devx-content at 5180b9afb9c6, Copyright (c) 2020 Microsoft Graph, MIT License
+Overscope is not affiliated with Google or Microsoft.
